@@ -98,6 +98,11 @@ function ownedByStickyComponent(content: string, index: number): boolean {
 // is an anchor. Kept in lockstep with patch-claude-display.ts, where 2.1.269
 // renamed a statusline local from `Le` to `$e` and silently took that module
 // from 2 patched to 0.
+// Guarded spreads 2.1.333 put between the session-id helper spread and the
+// custom-header spread. Kept in lockstep with HOISTED_GUARDED_SPREADS in
+// patch-claude-display.ts.
+const HOISTED_GUARDED_SPREADS = "(?:\\.\\.\\.[A-Za-z_$][\\w$]*&&\\{[^{}]*\\},)*";
+
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
@@ -968,7 +973,7 @@ const CHECKS: Check[] = [
       const hoisted = hoistedSessionHeader(content);
       const newOrder = hoisted
         ? new RegExp(
-            `\\.\\.\\.${escapeRegExp(hoisted.name)}\\(\\),\\.\\.\\.[A-Za-z_$][\\w$]*,${calicoHeaders}`
+            `\\.\\.\\.${escapeRegExp(hoisted.name)}\\(\\),${HOISTED_GUARDED_SPREADS}\\.\\.\\.[A-Za-z_$][\\w$]*,${calicoHeaders}`
           )
         : null;
       return oldOrder.test(content) || (newOrder !== null && newOrder.test(content))
@@ -1013,7 +1018,7 @@ const CHECKS: Check[] = [
         // (hoistedHeaderAnchor); this only checks the shape it produced.
         const hoistedForm = hoisted
           ? new RegExp(
-              `${head}\\.\\.\\.${escapeRegExp(hoisted.name)}\\(\\),\\.\\.\\.[A-Za-z_$][\\w$]*,${compactHeader}`
+              `${head}\\.\\.\\.${escapeRegExp(hoisted.name)}\\(\\),${HOISTED_GUARDED_SPREADS}\\.\\.\\.[A-Za-z_$][\\w$]*,${compactHeader}`
             )
           : null;
         return inline.test(segment) || (hoistedForm !== null && hoistedForm.test(segment));
@@ -3002,8 +3007,18 @@ const CHECKS: Check[] = [
                 (residualHostReads > 0 ? `, and ${residualHostReads} unmodified direct read(s)` : "")
         );
       }
+      // Only a gate whose callee is the `!==null` wrapper around P (or P's
+      // shim) is the plugin gate, as in the patcher. 2.1.333 added
+      // `function l9t(){return YMn()&&!s.FORCE_AUTOUPDATE_PLUGINS}`, where YMn
+      // tests the host for "managed"/"managed-v2"; upstream leaves it as is.
+      const wrapperCallees = [escapedPredicate, ...shimNames.map((name) => name.replace(/\$/g, "\\$"))].join("|");
+      const wrapperNames = [
+        ...content.matchAll(
+          new RegExp(`function (${identifier})\\(\\)\\{return (?:${wrapperCallees})\\(\\)!==null\\}`, "g")
+        ),
+      ].map((m) => m[1].replace(/\$/g, "\\$"));
       const residualGate = new RegExp(
-        `function ${identifier}\\(\\)\\{return ${identifier}\\(\\)&&!${identifier}\\.FORCE_AUTOUPDATE_PLUGINS\\}`,
+        `function ${identifier}\\(\\)\\{return (?:${wrapperNames.join("|") || "(?!)"})\\(\\)&&!${identifier}\\.FORCE_AUTOUPDATE_PLUGINS\\}`,
         "g"
       );
       if ((content.match(residualGate) ?? []).length !== 0) {

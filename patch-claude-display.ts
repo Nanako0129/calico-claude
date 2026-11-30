@@ -5867,13 +5867,24 @@ function hoistedSessionHeader(content) {
 // is, so a literal or other spread inserted after the helper is not taken for
 // it. That check is textual (name, not scope), the same regex-vs-parser
 // limit tracked in issue #47.
+//
+// 2.1.333 put a guarded spread between the two, `...pu(),...Es&&{[fu]:Es},
+// ...pn,`, so any run of flat `...X&&{…},` spreads may sit there
+// (HOISTED_GUARDED_SPREADS, shared with the verifier). EXTRA is still the first
+// bare `...X,` after the helper, and the anchor returned is the whole matched
+// run, so injection still lands after EXTRA.
+const HOISTED_GUARDED_SPREADS = "(?:\\.\\.\\.[A-Za-z_$][\\w$]*&&\\{[^{}]*\\},)*";
+
 function hoistedHeaderAnchor(segment, helperName) {
   const identifier = "[A-Za-z_$][\\w$]*";
   const boundary = segment.indexOf(BUN_MODULE_BOUNDARY);
   const scope = boundary === -1 ? segment : segment.slice(0, boundary);
   const spreads = [
     ...scope.matchAll(
-      new RegExp(`\\.\\.\\.${escapeRegExp(helperName)}\\(\\),\\.\\.\\.(${identifier}),`, "g")
+      new RegExp(
+        `\\.\\.\\.${escapeRegExp(helperName)}\\(\\),${HOISTED_GUARDED_SPREADS}\\.\\.\\.(${identifier}),`,
+        "g"
+      )
     ),
   ];
   if (spreads.length !== 1) {
@@ -5883,7 +5894,7 @@ function hoistedHeaderAnchor(segment, helperName) {
   const bound = new RegExp(`,${escapeRegExp(extraLocal)}=${identifier}\\(\\)(?=[,;])`).test(
     scope.slice(0, spreads[0].index)
   );
-  return bound ? `...${helperName}(),...${extraLocal},` : null;
+  return bound ? spreads[0][0] : null;
 }
 
 function insertAfter(text, anchor, insertion) {

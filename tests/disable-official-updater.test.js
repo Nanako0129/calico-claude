@@ -592,3 +592,32 @@ test("verifier rejects a legacy-form build that still has an unrewritten direct 
   // The same read in another module is not P's gate and is ignored.
   assert.equal(check(`${result.content}${BOUNDARY}if(${NAMES.P}(!1)!==null)return!0;`), null);
 });
+
+// 2.1.333 moved the managed-host test into its own function and gave it a
+// caller of the plugin gate's shape, in another module:
+//   function YMn(){let n=s.CLAUDE_CODE_AUTOUPDATER_DISABLED_BY_HOST;return n==="managed"||n==="managed-v2"}
+//   function l9t(){return YMn()&&!s.FORCE_AUTOUPDATE_PLUGINS}
+// and the host-pin gate tests it as `if(!He(h)&&!YMn())`. l9t is not the
+// plugin gate (its callee is not P's `!==null` wrapper) and stays as upstream
+// wrote it.
+function hostPinModule333(n) {
+  return hostPinModule331(n).replace(`&&h!=="managed")`, "&&!YMn())");
+}
+const MANAGED_HOST_MODULE =
+  'function YMn(){let n=s.CLAUDE_CODE_AUTOUPDATER_DISABLED_BY_HOST;return n==="managed"||n==="managed-v2"}' +
+  `${BOUNDARY}function l9t(){return YMn()&&!s.FORCE_AUTOUPDATE_PLUGINS}`;
+
+test("2.1.333: a managed-host gate of the plugin gate's shape is not a residual plugin gate", () => {
+  const n = HOST_NAMES;
+  const source = hostPinModule333(n);
+  assert.notEqual(source, hostPinModule331(n));
+  const result = patchDisableOfficialUpdater(`x()${BOUNDARY}${source}${BOUNDARY}${MANAGED_HOST_MODULE}`);
+  assert.equal(result.patched, 1);
+  assert.ok(result.content.includes("function l9t(){return YMn()&&!s.FORCE_AUTOUPDATE_PLUGINS}"), "left as upstream wrote it");
+  const withCommands = patchDisableOfficialUpdater(`${updateCommand()};${installCommand()}`).content;
+  const check = (content) => evaluatePatchModule("disable-official-updater", content);
+  assert.equal(check(`${withCommands}${result.content}`), null);
+  // The residual check still fires on the real plugin gate.
+  const pOnly = updaterModule(NAMES).replace('return{type:"config"};return null}', 'return{type:"config"};return{type:"calico"}}');
+  assert.match(check(`${pOnly}${BOUNDARY}${MANAGED_HOST_MODULE}`), /residual unmodified plugin gate/);
+});
