@@ -5851,8 +5851,8 @@ function hoistedSessionHeader(content) {
   return { name };
 }
 
-// The custom-header local is the one spread right after the helper,
-// `...HELPER(),...EXTRA,`. Injection goes after that pair and never between the
+// The custom-header local is the first bare spread after the helper,
+// `...HELPER(),[guarded spreads],...EXTRA,`. Injection goes after that run and never between the
 // two spreads, so the custom headers in EXTRA cannot overwrite x-calico keys
 // inside this object. Other casings are a separate key here and are replaced
 // on the request by calico-header-wire.
@@ -6144,7 +6144,7 @@ function patchActiveTurnPromptIdentity(content) {
     const promptSpread =
       '...process.env.REMORA_ACTIVE==="1"&&{"x-calico-prompt-id":__calicoPromptId||null,"x-calico-active-turn-version":__calicoPromptId?"1":null},';
     // Captured before the sanitizer rewrite. On the hoisted shape the anchor
-    // is the custom-header spread `...HELPER(),...EXTRA,` (see
+    // is the custom-header run `...HELPER(),[guarded spreads],...EXTRA,` (see
     // hoistedHeaderAnchor); the prompt spread is inserted after EXTRA, never
     // between the two spreads.
     const anchor = hasSpread ? hoistedHeaderAnchor(segment, hoisted.name) : null;
@@ -6238,7 +6238,7 @@ function patchCompactRequestSource(content) {
     //
     // Inline session-id shape: the header goes right after the session-id
     // entry and its custom spread. Hoisted shape: after the unique
-    // `...HELPER(),...EXTRA,` anchor (hoistedHeaderAnchor). active-turn may
+    // `...HELPER(),[guarded spreads],...EXTRA,` anchor (hoistedHeaderAnchor). active-turn may
     // already have followed either with the prompt spread; compact goes
     // between the custom spread and that prompt spread.
     const anchor = hasSpread ? hoistedHeaderAnchor(segment, hoisted.name) : null;

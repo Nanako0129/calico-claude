@@ -619,5 +619,6 @@ test("2.1.333: a managed-host gate of the plugin gate's shape is not a residual 
   assert.equal(check(`${withCommands}${result.content}`), null);
   // The residual check still fires on the real plugin gate.
   const pOnly = updaterModule(NAMES).replace('return{type:"config"};return null}', 'return{type:"config"};return{type:"calico"}}');
+  assert.notEqual(pOnly, updaterModule(NAMES));
   assert.match(check(`${pOnly}${BOUNDARY}${MANAGED_HOST_MODULE}`), /residual unmodified plugin gate/);
 });
