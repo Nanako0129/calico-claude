@@ -368,3 +368,38 @@ test("2.1.296: verifier rejects the request-source header ahead of the custom sp
   assert.notEqual(ahead, patched);
   assert.match(evaluatePatchModule("compact-request-source", ahead), /not owned by Zie factory/);
 });
+
+// 2.1.333 put a guarded spread between the helper and the custom headers
+// (`Se={...pu(),...Es&&{[fu]:Es},...pn,`, read from the extracted 2.1.333
+// darwin-arm64 bundle). The custom local is still the first bare spread after
+// the helper, and the Calico headers follow it.
+const fixture333 = fixture296
+  .replace("Q={...Ob(),...fe,", "Q={...Ob(),...Es&&{[fu]:Es},...fe,")
+  .replace("let B=0,", 'let B=0,Es="x",')
+  .replace('var Vpt="X-Claude-Code-Session-Id";', 'var Vpt="X-Claude-Code-Session-Id";var fu="x-fixture";');
+const COMPACT_AFTER_GUARDED =
+  '...Ob(),...Es&&{[fu]:Es},...fe,...process.env.REMORA_ACTIVE==="1"&&{"x-calico-request-source":h==="compact"?"compact":null},';
+
+test("2.1.333: both header modules patch with a guarded spread between the helper and EXTRA", async () => {
+  assert.notEqual(fixture333, fixture296);
+  const { withActive, withBoth, headers } = await headersFor(fixture333, "repl_main_thread");
+  assert.equal(withActive.patched, 2);
+  assert.equal(withBoth.patched, 1);
+  assert.equal(withBoth.content.includes(COMPACT_AFTER_GUARDED), true);
+  assert.equal(evaluatePatchModule("active-turn-prompt-id", withBoth.content), null);
+  assert.equal(evaluatePatchModule("compact-request-source", withBoth.content), null);
+  assert.equal(headers["x-calico-prompt-id"], "turn-a");
+  assert.equal(headers["x-calico-request-source"], undefined);
+  assert.equal(headers["x-fixture"], "x", "the guarded spread still applies");
+  const compact = await headersFor(fixture333, "compact");
+  assert.equal(compact.headers["x-calico-request-source"], "compact");
+});
+
+test("2.1.333: verifier rejects the request-source header between the guarded spread and EXTRA", () => {
+  const patched = patchCompactRequestSource(fixture333).content;
+  assert.equal(evaluatePatchModule("compact-request-source", patched), null);
+  const header = COMPACT_AFTER_GUARDED.slice("...Ob(),...Es&&{[fu]:Es},...fe,".length);
+  const ahead = patched.replace(COMPACT_AFTER_GUARDED, `...Ob(),...Es&&{[fu]:Es},${header}...fe,`);
+  assert.notEqual(ahead, patched);
+  assert.match(evaluatePatchModule("compact-request-source", ahead), /not owned by Zie factory/);
+});

@@ -590,6 +590,16 @@ Source of truth:
   (`streamingThinking:Oe===void 0?__cc_streamingThinking:null`); the verifier accepts that form.
   Without it 2.1.332 patched 8 of 10 candidates and the verifier caught the missing renderer
   parameter
+- active-turn-prompt-id / compact-request-source: 2.1.333 put a guarded spread between the
+  session-id helper and the custom headers (`Se={...pu(),...Es&&{[fu]:Es},...pn,`). The anchor
+  accepts any run of flat `...X&&{…},` spreads there (`HOISTED_GUARDED_SPREADS`, patcher and
+  verifier); EXTRA is still the first bare `...X,` and the Calico headers still follow it. Both
+  modules patched 0 before the fix
+- disable-official-updater: 2.1.333 added `function l9t(){return YMn()&&!s.FORCE_AUTOUPDATE_PLUGINS}`
+  (YMn tests the host for `managed`/`managed-v2`). The verifier's residual plugin-gate check now
+  counts only gates whose callee is a `!==null` wrapper of P or P's shim declared in P's module
+  (a superset of the one wrapper the patcher picks); before, it took l9t for an unrewritten
+  plugin gate
 - Claude Code 2.1.328 gave the clone sync a block with a `pausedResponses` copy after the `if`
   (`for(let{src:Me,dst:ot}of Tt){if(ot.usage=Me.usage,…)…;if(Me.pausedResponses!==void 0)…}`).
   The rest of the block is re-emitted with `X.` rewritten to `X.message.`, like the condition

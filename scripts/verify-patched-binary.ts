@@ -102,6 +102,11 @@ function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+// Guarded spreads 2.1.333 put between the session-id helper spread and the
+// custom-header spread. Kept in lockstep with HOISTED_GUARDED_SPREADS in
+// patch-claude-display.ts.
+const HOISTED_GUARDED_SPREADS = "(?:\\.\\.\\.[A-Za-z_$][\\w$]*&&\\{[^{}]*\\},)*";
+
 function inSameModule(content: string, first: number, second: number): boolean {
   if (first < 0 || second < 0) {
     return false;
@@ -968,7 +973,7 @@ const CHECKS: Check[] = [
       const hoisted = hoistedSessionHeader(content);
       const newOrder = hoisted
         ? new RegExp(
-            `\\.\\.\\.${escapeRegExp(hoisted.name)}\\(\\),\\.\\.\\.[A-Za-z_$][\\w$]*,${calicoHeaders}`
+            `\\.\\.\\.${escapeRegExp(hoisted.name)}\\(\\),${HOISTED_GUARDED_SPREADS}\\.\\.\\.[A-Za-z_$][\\w$]*,${calicoHeaders}`
           )
         : null;
       return oldOrder.test(content) || (newOrder !== null && newOrder.test(content))
@@ -1008,12 +1013,13 @@ const CHECKS: Check[] = [
         const inline = new RegExp(
           `${head}${SESSION_ID_HEADER_KEY}:[A-Za-z_$][\\w$]*\\(\\),\\.\\.\\.[A-Za-z_$][\\w$]*,${compactHeader}`
         );
-        // Hoisted helper: the compact header follows the operand spread right
-        // after the helper. Which local that operand is, the patcher decides
+        // Hoisted helper: the compact header follows the first bare operand
+        // spread after the helper, past any guarded `...X&&{…},` spreads
+        // (2.1.333). Which local that operand is, the patcher decides
         // (hoistedHeaderAnchor); this only checks the shape it produced.
         const hoistedForm = hoisted
           ? new RegExp(
-              `${head}\\.\\.\\.${escapeRegExp(hoisted.name)}\\(\\),\\.\\.\\.[A-Za-z_$][\\w$]*,${compactHeader}`
+              `${head}\\.\\.\\.${escapeRegExp(hoisted.name)}\\(\\),${HOISTED_GUARDED_SPREADS}\\.\\.\\.[A-Za-z_$][\\w$]*,${compactHeader}`
             )
           : null;
         return inline.test(segment) || (hoistedForm !== null && hoistedForm.test(segment));
@@ -3002,8 +3008,20 @@ const CHECKS: Check[] = [
                 (residualHostReads > 0 ? `, and ${residualHostReads} unmodified direct read(s)` : "")
         );
       }
+      // Only a gate whose callee is a `!==null` wrapper around P or P's shim,
+      // declared in P's own module, is the plugin gate. The patcher takes the
+      // same wrapper from that module (the shim's when P has a parameter);
+      // accepting either callee here is a superset of it. 2.1.333 added
+      // `function l9t(){return YMn()&&!s.FORCE_AUTOUPDATE_PLUGINS}`, where YMn
+      // tests the host for "managed"/"managed-v2"; upstream leaves it as is.
+      const wrapperCallees = [escapedPredicate, ...shimNames.map((name) => name.replace(/\$/g, "\\$"))].join("|");
+      const wrapperNames = [
+        ...pModule.matchAll(
+          new RegExp(`function (${identifier})\\(\\)\\{return (?:${wrapperCallees})\\(\\)!==null\\}`, "g")
+        ),
+      ].map((m) => m[1].replace(/\$/g, "\\$"));
       const residualGate = new RegExp(
-        `function ${identifier}\\(\\)\\{return ${identifier}\\(\\)&&!${identifier}\\.FORCE_AUTOUPDATE_PLUGINS\\}`,
+        `function ${identifier}\\(\\)\\{return (?:${wrapperNames.join("|") || "(?!)"})\\(\\)&&!${identifier}\\.FORCE_AUTOUPDATE_PLUGINS\\}`,
         "g"
       );
       if ((content.match(residualGate) ?? []).length !== 0) {
