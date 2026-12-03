@@ -588,7 +588,7 @@ claude --model gpt-5.6-sol
 | Accepted keys | Exact model ids only |
 | Accepted values | Integer windows from 100K through 1M |
 | Malformed input | Falls back to stock Claude Code behavior |
-| `CALICO_CONTEXT_DISPLAY_PERCENT` | Affects the status-line denominator only |
+| `CALICO_CONTEXT_DISPLAY_PERCENT` | Affects the status-line denominator only: `context_window_size` and, from 2.1.336, the window `used_percentage` is taken against (including an explicit `CLAUDE_CODE_AUTO_COMPACT_WINDOW`) |
 | Output reserve / precompute buffer | Bypassed in this mode, so the compact percentage applies once to the raw mapped window |
 
 With the values above, status-line consumers see 353.4K usable tokens and compaction starts at 334.8K.

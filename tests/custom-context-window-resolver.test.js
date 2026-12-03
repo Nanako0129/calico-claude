@@ -327,4 +327,23 @@ test("2.1.336: the status-line site takes a third argument, scaled like the wind
   const window336 = (e, o, r = o) => ({ size: o, basis: r });
   assert.deepEqual(context.status(window336, null, 1000).context_window, { size: 800, basis: 800 });
   assert.deepEqual(context.status(window336, null, 1000, 500).context_window, { size: 800, basis: 400 });
+
+  // With the display percent unset, both windows pass through unchanged.
+  const stock = { process: { env: {} } };
+  stock.globalThis = stock;
+  vm.createContext(stock);
+  vm.runInContext(result.content, stock);
+  assert.deepEqual(stock.status(window336, null, 1000, 500).context_window, { size: 1000, basis: 500 });
+});
+
+test("the verifier requires the 2.1.336 percentage window to be scaled", () => {
+  const status336 =
+    "function status(f,u,w,p){return{context_window:f(u,w,p),exceeds_200k_tokens:!1}}";
+  const { content } = patchCustomContextWindows(split + effectiveSite + precomputeSite + status336);
+  const unscaled = content.replace(
+    ",p===void 0?void 0:globalThis.__calico_display_window(p)),exceeds_200k_tokens:",
+    ",p),exceeds_200k_tokens:"
+  );
+  assert.notEqual(unscaled, content);
+  assert.match(String(evaluatePatchModule("custom-context-window", unscaled)), /status-line context_window/);
 });

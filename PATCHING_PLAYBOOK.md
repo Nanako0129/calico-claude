@@ -606,9 +606,9 @@ Source of truth:
   optional third identifier (the verifier's consumption tie too). custom-context-window wraps the
   third in `__calico_display_window` as well (an undefined one stays undefined; wrapped it would be
   NaN). Stock 2.1.336 passes 400K there by default, so unwrapped, CALICO_CONTEXT_DISPLAY_PERCENT
-  never reached used_percentage (measured: 100K tokens at 80% read 25% stock, 31% patched). Both
-  modules patched 0
-  before the fix. subagent-statusline has the same two-argument matcher but is skipped from
+  never reached used_percentage (measured: 100K tokens at 80% read 25% stock, 31% patched). An
+  explicit CLAUDE_CODE_AUTO_COMPACT_WINDOW is scaled too. Both modules patched 0 before the fix.
+  subagent-statusline has the same two-argument matcher but is skipped from
   2.1.336 on (upstream's taskDecorations), so it was left alone
 - Claude Code 2.1.328 gave the clone sync a block with a `pausedResponses` copy after the `if`
   (`for(let{src:Me,dst:ot}of Tt){if(ot.usage=Me.usage,…)…;if(Me.pausedResponses!==void 0)…}`).

@@ -3742,11 +3742,12 @@ function patchCustomContextWindows(content) {
   // a 400K third argument by default (used 25%), 200K with
   // CLAUDE_CODE_AUTO_COMPACT_WINDOW=200000 (50%); wrapped, those read 31% and
   // 63%. Left unwrapped, the display percentage never reached the percentages
-  // in the default setup. An undefined
-  // third argument is passed through as undefined, not wrapped: the wrapper
-  // would turn it into NaN and upstream's default (the scaled second argument)
-  // would never apply. With CALICO_CONTEXT_DISPLAY_PERCENT unset the wrapper
-  // is the identity, so stock behavior is untouched.
+  // in the default setup. An explicit CLAUDE_CODE_AUTO_COMPACT_WINDOW is scaled
+  // too, on purpose: README's "status-line denominator" covers both windows.
+  // An undefined third argument is passed through as undefined, not wrapped:
+  // the wrapper would turn it into NaN and upstream's default (the scaled
+  // second argument) would never apply. With CALICO_CONTEXT_DISPLAY_PERCENT
+  // unset the wrapper is the identity, so stock behavior is untouched.
   const statuslinePattern =
     /context_window:([A-Za-z_$][\w$]*)\(([^,{}]+),([A-Za-z_$][\w$]*)((?:,[A-Za-z_$][\w$]*)?)\),exceeds_200k_tokens:/g;
 
