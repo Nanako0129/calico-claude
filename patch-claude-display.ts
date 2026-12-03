@@ -3736,10 +3736,17 @@ function patchCustomContextWindows(content) {
   //   2.1.335  context_window:lSt(St,Ut),exceeds_200k_tokens:
   //   2.1.336  context_window:WXs(vo,Co,_o),exceeds_200k_tokens:
   //
-  // Only the second argument is wrapped; the third is re-emitted verbatim.
-  // When it is undefined the default picks up the wrapped window, as before.
-  // When it is set, it is upstream's own autocompact window, and scaling it
-  // again by the display percentage would shrink an already-effective window.
+  // The third argument, when present, is wrapped too, so the percentages are
+  // scaled like context_window_size. Measured on 2.1.336 against the mock API
+  // with 100K input tokens and CALICO_CONTEXT_DISPLAY_PERCENT=80: stock passes
+  // a 400K third argument by default (used 25%), 200K with
+  // CLAUDE_CODE_AUTO_COMPACT_WINDOW=200000 (50%); wrapped, those read 31% and
+  // 63%. Left unwrapped, the display percentage never reached the percentages
+  // in the default setup. An undefined
+  // third argument is passed through as undefined, not wrapped: the wrapper
+  // would turn it into NaN and upstream's default (the scaled second argument)
+  // would never apply. With CALICO_CONTEXT_DISPLAY_PERCENT unset the wrapper
+  // is the identity, so stock behavior is untouched.
   const statuslinePattern =
     /context_window:([A-Za-z_$][\w$]*)\(([^,{}]+),([A-Za-z_$][\w$]*)((?:,[A-Za-z_$][\w$]*)?)\),exceeds_200k_tokens:/g;
 
@@ -3812,7 +3819,7 @@ function patchCustomContextWindows(content) {
     statuslinePattern,
     (full, contextFn, usage, windowValue, percentWindow) => {
       patched += 1;
-      return `context_window:${contextFn}(${usage},globalThis.__calico_display_window(${windowValue})${percentWindow}),exceeds_200k_tokens:`;
+      return `context_window:${contextFn}(${usage},globalThis.__calico_display_window(${windowValue})${percentWindow && `,${percentWindow.slice(1)}===void 0?void 0:globalThis.__calico_display_window(${percentWindow.slice(1)})`}),exceeds_200k_tokens:`;
     }
   );
 

@@ -304,16 +304,20 @@ for (const [name, effective, windowLocal] of [
 
 // 2.1.336 passes a third argument, the window the percentages are taken
 // against, defaulting to the second (`function WXs(e,o,r=o)`, called as
-// `context_window:WXs(vo,Co,_o)`). Only the window argument is scaled; the
-// third is re-emitted as is, so an unset one still defaults to the scaled
-// window and a set one (upstream's own autocompact window) is not scaled twice.
-test("2.1.336: the status-line site takes a third argument, re-emitted unscaled", () => {
+// `context_window:WXs(vo,Co,_o)`). Both windows are scaled by the display
+// percentage; an undefined third argument stays undefined, so upstream's
+// default still picks up the scaled window instead of NaN.
+test("2.1.336: the status-line site takes a third argument, scaled like the window", () => {
   const status336 =
     "function status(f,u,w,p){return{context_window:f(u,w,p),exceeds_200k_tokens:!1}}";
   const result = patchCustomContextWindows(split + effectiveSite + precomputeSite + status336);
   assert.equal(result.candidates, 4);
   assert.equal(result.patched, 4);
-  assert.ok(result.content.includes("context_window:f(u,globalThis.__calico_display_window(w),p),exceeds_200k_tokens:"));
+  assert.ok(
+    result.content.includes(
+      "context_window:f(u,globalThis.__calico_display_window(w),p===void 0?void 0:globalThis.__calico_display_window(p)),exceeds_200k_tokens:"
+    )
+  );
   assert.equal(evaluatePatchModule("custom-context-window", result.content), null);
 
   const context = { process: { env: { CALICO_CONTEXT_DISPLAY_PERCENT: "80" } } };
@@ -322,5 +326,5 @@ test("2.1.336: the status-line site takes a third argument, re-emitted unscaled"
   vm.runInContext(result.content, context);
   const window336 = (e, o, r = o) => ({ size: o, basis: r });
   assert.deepEqual(context.status(window336, null, 1000).context_window, { size: 800, basis: 800 });
-  assert.deepEqual(context.status(window336, null, 1000, 500).context_window, { size: 800, basis: 500 });
+  assert.deepEqual(context.status(window336, null, 1000, 500).context_window, { size: 800, basis: 400 });
 });

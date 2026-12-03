@@ -603,9 +603,11 @@ Source of truth:
 - custom-context-window / statusline-committed-usage: 2.1.336 gave the status-line
   `context_window:` builder a third argument, the window the percentages are taken against
   (`function WXs(e,o,r=o)`, called `context_window:WXs(vo,Co,_o)`). Both matchers accept an
-  optional third identifier (the verifier's consumption tie too). custom-context-window wraps only
-  the second argument and re-emits the third: unset, it defaults to the scaled window as before;
-  set, it is upstream's own autocompact window and is not scaled again. Both modules patched 0
+  optional third identifier (the verifier's consumption tie too). custom-context-window wraps the
+  third in `__calico_display_window` as well (an undefined one stays undefined; wrapped it would be
+  NaN). Stock 2.1.336 passes 400K there by default, so unwrapped, CALICO_CONTEXT_DISPLAY_PERCENT
+  never reached used_percentage (measured: 100K tokens at 80% read 25% stock, 31% patched). Both
+  modules patched 0
   before the fix. subagent-statusline has the same two-argument matcher but is skipped from
   2.1.336 on (upstream's taskDecorations), so it was left alone
 - Claude Code 2.1.328 gave the clone sync a block with a `pausedResponses` copy after the `if`
