@@ -1721,7 +1721,7 @@ const CHECKS: Check[] = [
         // that wrapper here.
         const escape = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
         const consumption = new RegExp(
-          `context_window:${identifier}\\(${escape(match[1])},(?:globalThis\\.__calico_display_window\\()?${escape(match[3])}\\)`
+          `context_window:${identifier}\\(${escape(match[1])},(?:globalThis\\.__calico_display_window\\()?${escape(match[3])}(?:,${identifier})?\\)`
         );
         return segment.includes("context_window:") && consumption.test(segment);
       });

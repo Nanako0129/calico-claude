@@ -1386,3 +1386,19 @@ test("accepts a member-valued field between requestId and the telemetry spread",
   assert.equal(completed[0].__calicoUsageState.committed, true);
   assert.deepEqual(readStatuslineUsage(context, completed), usage(333, 44));
 });
+
+// 2.1.336 passes a third argument, the window the percentages are taken
+// against (`context_window:WXs(vo,Co,_o)`). The consumption tie must accept it;
+// without that the selector is never found and the module patches nothing.
+test("2.1.336: a third context_window argument still ties the selector to the payload", () => {
+  const source = committedUsageFixture.replace(
+    "return{context_window:pK_(S,b)}",
+    "return{context_window:pK_(S,b,g)}"
+  );
+  assert.notEqual(source, committedUsageFixture);
+  const { context, result } = loadCommittedFixture(source);
+
+  const clones = context.query(usage(333, 44), "tool_use", true, usage(333, 44), true);
+  assert.deepEqual(readStatuslineUsage(context, clones), usage(333, 44));
+  assert.equal(evaluatePatchModule("statusline-committed-usage", result.content), null);
+});
