@@ -600,6 +600,16 @@ Source of truth:
   counts only gates whose callee is a `!==null` wrapper of P or P's shim declared in P's module
   (a superset of the one wrapper the patcher picks); before, it took l9t for an unrewritten
   plugin gate
+- custom-context-window / statusline-committed-usage: 2.1.336 gave the status-line
+  `context_window:` builder a third argument, the window the percentages are taken against
+  (`function WXs(e,o,r=o)`, called `context_window:WXs(vo,Co,_o)`). Both matchers accept an
+  optional third identifier (the verifier's consumption tie too). custom-context-window wraps the
+  third in `__calico_display_window` as well (an undefined one stays undefined; wrapped it would be
+  NaN). Stock 2.1.336 passes 400K there by default, so unwrapped, CALICO_CONTEXT_DISPLAY_PERCENT
+  never reached used_percentage (measured: 100K tokens at 80% read 25% stock, 31% patched). An
+  explicit CLAUDE_CODE_AUTO_COMPACT_WINDOW is scaled too. Both modules patched 0 before the fix.
+  subagent-statusline has the same two-argument matcher but is skipped from
+  2.1.336 on (upstream's taskDecorations), so it was left alone
 - Claude Code 2.1.328 gave the clone sync a block with a `pausedResponses` copy after the `if`
   (`for(let{src:Me,dst:ot}of Tt){if(ot.usage=Me.usage,…)…;if(Me.pausedResponses!==void 0)…}`).
   The rest of the block is re-emitted with `X.` rewritten to `X.message.`, like the condition

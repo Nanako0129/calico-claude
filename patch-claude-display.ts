@@ -3730,8 +3730,26 @@ function patchCustomContextWindows(content) {
   // Status-line consumers (including TokenBar) receive an effective display
   // window while the internal model/compact logic continues to use the raw
   // provider window. This mirrors Codex's raw-vs-usable distinction.
+  // 2.1.336 passes a third argument, the window the percentages are taken
+  // against, defaulting to the second (`function WXs(e,o,r=o)`):
+  //
+  //   2.1.335  context_window:lSt(St,Ut),exceeds_200k_tokens:
+  //   2.1.336  context_window:WXs(vo,Co,_o),exceeds_200k_tokens:
+  //
+  // The third argument, when present, is wrapped too, so the percentages are
+  // scaled like context_window_size. Measured on 2.1.336 against the mock API
+  // with 100K input tokens and CALICO_CONTEXT_DISPLAY_PERCENT=80: stock passes
+  // a 400K third argument by default (used 25%), 200K with
+  // CLAUDE_CODE_AUTO_COMPACT_WINDOW=200000 (50%); wrapped, those read 31% and
+  // 63%. Left unwrapped, the display percentage never reached the percentages
+  // in the default setup. An explicit CLAUDE_CODE_AUTO_COMPACT_WINDOW is scaled
+  // too, on purpose: README's "status-line denominator" covers both windows.
+  // An undefined third argument is passed through as undefined, not wrapped:
+  // the wrapper would turn it into NaN and upstream's default (the scaled
+  // second argument) would never apply. With CALICO_CONTEXT_DISPLAY_PERCENT
+  // unset the wrapper is the identity, so stock behavior is untouched.
   const statuslinePattern =
-    /context_window:([A-Za-z_$][\w$]*)\(([^,{}]+),([A-Za-z_$][\w$]*)\),exceeds_200k_tokens:/g;
+    /context_window:([A-Za-z_$][\w$]*)\(([^,{}]+),([A-Za-z_$][\w$]*)((?:,[A-Za-z_$][\w$]*)?)\),exceeds_200k_tokens:/g;
 
   // All four sites or none, each exactly once. Applied independently, a
   // reshaped resolver left the other three rewrites in place: 4 candidates
@@ -3800,9 +3818,9 @@ function patchCustomContextWindows(content) {
 
   output = output.replace(
     statuslinePattern,
-    (full, contextFn, usage, windowValue) => {
+    (full, contextFn, usage, windowValue, percentWindow) => {
       patched += 1;
-      return `context_window:${contextFn}(${usage},globalThis.__calico_display_window(${windowValue})),exceeds_200k_tokens:`;
+      return `context_window:${contextFn}(${usage},globalThis.__calico_display_window(${windowValue})${percentWindow && `,${percentWindow.slice(1)}===void 0?void 0:globalThis.__calico_display_window(${percentWindow.slice(1)})`}),exceeds_200k_tokens:`;
     }
   );
 
@@ -4677,7 +4695,8 @@ function patchStatuslineCommittedUsage(content) {
     // does not prove the callee is the reducer, but it does prove this site's
     // result is what the status line reports, which is what the patch is for.
     const consumption = new RegExp(
-      `context_window:${identifierPattern}\\(${escapeRegExp(match[2])},${escapeRegExp(match[5])}\\)`
+      // 2.1.336 appends the percentage window as a third argument.
+      `context_window:${identifierPattern}\\(${escapeRegExp(match[2])},${escapeRegExp(match[5])}(?:,${identifierPattern})?\\)`
     );
     return segment.includes("context_window:") && consumption.test(segment);
   });

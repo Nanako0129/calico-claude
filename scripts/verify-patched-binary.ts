@@ -1721,7 +1721,7 @@ const CHECKS: Check[] = [
         // that wrapper here.
         const escape = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
         const consumption = new RegExp(
-          `context_window:${identifier}\\(${escape(match[1])},(?:globalThis\\.__calico_display_window\\()?${escape(match[3])}\\)`
+          `context_window:${identifier}\\(${escape(match[1])},(?:globalThis\\.__calico_display_window\\()?${escape(match[3])}(?:,${identifier})?\\)`
         );
         return segment.includes("context_window:") && consumption.test(segment);
       });
@@ -2124,6 +2124,15 @@ const CHECKS: Check[] = [
       // same version (arm64 swaps the reserve/ctx bindings, yielding `?o:o-n`
       // instead of `?o:o-r`). Match the shape with the window local
       // backreferenced instead of pinning `o`/`r`.
+      // The status-line site: the window argument scaled, and from 2.1.336 the
+      // percentage window too (left unscaled, CALICO_CONTEXT_DISPLAY_PERCENT
+      // never reaches used_percentage). Kept in lockstep with statuslinePattern.
+      const statusSite =
+        /context_window:[A-Za-z_$][\w$]*\([^,{}]+,globalThis\.__calico_display_window\([A-Za-z_$][\w$]*\)(?:,([A-Za-z_$][\w$]*)===void 0\?void 0:globalThis\.__calico_display_window\(\1\))?\),exceeds_200k_tokens:/g;
+      const statusSites = [...content.matchAll(statusSite)].length;
+      if (statusSites !== 1) {
+        return `expected 1 scaled status-line context_window site, found ${statusSites}`;
+      }
       const effectiveGate =
         /CALICO_MODEL_CONTEXT_WINDOWS\?([A-Za-z_$][\w$]*):\1-[A-Za-z_$][\w$]*/;
       return effectiveGate.test(content)

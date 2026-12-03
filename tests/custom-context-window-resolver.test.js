@@ -301,3 +301,49 @@ for (const [name, effective, windowLocal] of [
     assert.ok(result.content.includes(`return process.env.CALICO_MODEL_CONTEXT_WINDOWS?${windowLocal}:${windowLocal}-r}`));
   });
 }
+
+// 2.1.336 passes a third argument, the window the percentages are taken
+// against, defaulting to the second (`function WXs(e,o,r=o)`, called as
+// `context_window:WXs(vo,Co,_o)`). Both windows are scaled by the display
+// percentage; an undefined third argument stays undefined, so upstream's
+// default still picks up the scaled window instead of NaN.
+test("2.1.336: the status-line site takes a third argument, scaled like the window", () => {
+  const status336 =
+    "function status(f,u,w,p){return{context_window:f(u,w,p),exceeds_200k_tokens:!1}}";
+  const result = patchCustomContextWindows(split + effectiveSite + precomputeSite + status336);
+  assert.equal(result.candidates, 4);
+  assert.equal(result.patched, 4);
+  assert.ok(
+    result.content.includes(
+      "context_window:f(u,globalThis.__calico_display_window(w),p===void 0?void 0:globalThis.__calico_display_window(p)),exceeds_200k_tokens:"
+    )
+  );
+  assert.equal(evaluatePatchModule("custom-context-window", result.content), null);
+
+  const context = { process: { env: { CALICO_CONTEXT_DISPLAY_PERCENT: "80" } } };
+  context.globalThis = context;
+  vm.createContext(context);
+  vm.runInContext(result.content, context);
+  const window336 = (e, o, r = o) => ({ size: o, basis: r });
+  assert.deepEqual(context.status(window336, null, 1000).context_window, { size: 800, basis: 800 });
+  assert.deepEqual(context.status(window336, null, 1000, 500).context_window, { size: 800, basis: 400 });
+
+  // With the display percent unset, both windows pass through unchanged.
+  const stock = { process: { env: {} } };
+  stock.globalThis = stock;
+  vm.createContext(stock);
+  vm.runInContext(result.content, stock);
+  assert.deepEqual(stock.status(window336, null, 1000, 500).context_window, { size: 1000, basis: 500 });
+});
+
+test("the verifier requires the 2.1.336 percentage window to be scaled", () => {
+  const status336 =
+    "function status(f,u,w,p){return{context_window:f(u,w,p),exceeds_200k_tokens:!1}}";
+  const { content } = patchCustomContextWindows(split + effectiveSite + precomputeSite + status336);
+  const unscaled = content.replace(
+    ",p===void 0?void 0:globalThis.__calico_display_window(p)),exceeds_200k_tokens:",
+    ",p),exceeds_200k_tokens:"
+  );
+  assert.notEqual(unscaled, content);
+  assert.match(String(evaluatePatchModule("custom-context-window", unscaled)), /status-line context_window/);
+});
