@@ -633,8 +633,11 @@ const CHECKS: Check[] = [
         return "gateway helper injects Anthropic speed or persists the full extra body";
       }
 
+      // 2.1.337's optional mod guard opens both handlers; the remora branch
+      // follows it and still precedes the native availability gate.
+      const modGuard = `(?:if\\(${identifier}\\.modShaped&&${identifier}\\(\\)\\)return[^;]*;)?`;
       const interactivePattern = new RegExp(
-        `async function (${identifier})\\((${identifier}),(${identifier}),(${identifier})\\)\\{if\\(process\\.env\\.REMORA_ACTIVE==="1"\\)return __calicoGatewayFastInteractive\\(\\2,\\4\\);if\\(!(${identifier})\\(\\)\\)return \\2\\((${identifier})\\(\\)\\?\\?"Fast mode is not available"\\),null;`,
+        `async function (${identifier})\\((${identifier}),(${identifier}),(${identifier})\\)\\{${modGuard}if\\(process\\.env\\.REMORA_ACTIVE==="1"\\)return __calicoGatewayFastInteractive\\(\\2,\\4\\);if\\(!(${identifier})\\(\\)\\)return \\2\\((${identifier})\\(\\)\\?\\?"Fast mode is not available"\\),null;`,
         "g"
       );
       // Each consumer must be immediately preceded by its own helper block, so
@@ -689,7 +692,7 @@ const CHECKS: Check[] = [
       }
 
       const thinPattern = new RegExp(
-        `async function (${identifier})\\((${identifier}),(${identifier})\\)\\{if\\(process\\.env\\.REMORA_ACTIVE==="1"\\)return __calicoGatewayFastThin\\(\\2\\);if\\(!(${identifier})\\(\\)\\)return\\{type:"text",value:(${identifier})\\(\\)\\?\\?"Fast mode is not available"\\};`,
+        `async function (${identifier})\\((${identifier}),(${identifier})\\)\\{${modGuard}if\\(process\\.env\\.REMORA_ACTIVE==="1"\\)return __calicoGatewayFastThin\\(\\2\\);if\\(!(${identifier})\\(\\)\\)return\\{type:"text",value:(${identifier})\\(\\)\\?\\?"Fast mode is not available"\\};`,
         "g"
       );
       const thinMatches = [...content.matchAll(thinPattern)];
@@ -749,7 +752,7 @@ const CHECKS: Check[] = [
       }
 
       const builderPattern = new RegExp(
-        `function (${identifier})\\((${identifier})\\)\\{let (${identifier})=process\\.env\\.CLAUDE_CODE_EXTRA_BODY,(${identifier})=\\{\\};`,
+        `function (${identifier})\\((${identifier})\\)\\{(?:if\\(${identifier}\\(\\)!==void 0\\)return\\{\\};)?let (${identifier})=process\\.env\\.CLAUDE_CODE_EXTRA_BODY,(${identifier})=\\{\\};`,
         "g"
       );
       const builderMatches = [...content.matchAll(builderPattern)];

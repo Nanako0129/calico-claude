@@ -610,6 +610,20 @@ Source of truth:
   explicit CLAUDE_CODE_AUTO_COMPACT_WINDOW is scaled too. Both modules patched 0 before the fix.
   subagent-statusline has the same two-argument matcher but is skipped from
   2.1.336 on (upstream's taskDecorations), so it was left alone
+- gateway-fast-mode: 2.1.337 opens both /fast handlers with a mod guard,
+  `if(U.modShaped&&s8())return h("/fast blocked: a mod ran or changed it.",…),null;` (thin:
+  `return{type:"text",value:…}`), and the extra-body builder with a comparison-fork return,
+  `if(Zo()!==void 0)return{};`. All three are optional non-capturing prefixes in the patcher and
+  the verifier. The remora branch goes after the mod guard, so a mod-shaped /fast stays blocked;
+  inside a fork the builder still returns `{}`, so no gateway tier is sent there. Measured on real
+  2.1.337 with REMORA_ACTIVE=1: `-p "/fast on"` prints the gateway message (stock: "Fast mode is
+  not available"), and with the state file at `on` the request body carries
+  `service_tier:"priority"` (stock: none)
+- word-diff-line-bg: 2.1.337 folded the per-part branch into
+  `G=v?.added?"diffAddedWord":v?.removed?"diffRemovedWord":void 0`, so the
+  `"diffAddedWord";else if(!` anchor is gone. `.added?"diffAddedWord":` is accepted as a second
+  anchor; the child `backgroundColor:G` fallback is unchanged. tests/word-diff-line-bg.test.js
+  runs both shapes
 - Claude Code 2.1.328 gave the clone sync a block with a `pausedResponses` copy after the `if`
   (`for(let{src:Me,dst:ot}of Tt){if(ot.usage=Me.usage,…)…;if(Me.pausedResponses!==void 0)…}`).
   The rest of the block is re-emitted with `X.` rewritten to `X.message.`, like the condition

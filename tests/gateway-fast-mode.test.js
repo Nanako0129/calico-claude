@@ -831,3 +831,46 @@ test("2.1.332 dispatch record declared after another declarator", async (t) => {
   );
 
 });
+
+// 2.1.337 opens both handlers with a mod guard and the extra-body builder with
+// a comparison-fork early return; all three are optional prefixes.
+function fixture337() {
+  const source = fixture
+    .replace(
+      "async function Wj_(e,t,r){",
+      () => 'var copyLetIn=!0,forkScope;function s8(){return copyLetIn}function Zo(){return forkScope}async function Wj_(e,t,r){if(t.modShaped&&s8())return e("/fast blocked: a mod ran or changed it.",{display:"system"}),null;'
+    )
+    .replace(
+      "async function VPy(e,t){",
+      () => 'async function VPy(e,t){if(t.modShaped&&s8())return{type:"text",value:"/fast blocked: a mod ran or changed it."};'
+    )
+    .replace("function tHt(e){", () => "function tHt(e){if(Zo()!==void 0)return{};");
+  assert.notEqual(source.split("modShaped").length, fixture.split("modShaped").length);
+  assert.match(source, /function tHt\(e\)\{if\(Zo\(\)!==void 0\)return\{\};let /);
+  return source;
+}
+
+test("2.1.337: the mod guard still blocks first and a comparison fork sends no tier", async (t) => {
+  const { context } = runtime(t, {
+    env: { REMORA_ACTIVE: "1", CLAUDE_CODE_EXTRA_BODY: '{"keep":1}' },
+    source: fixture337(),
+  });
+  let message;
+
+  await context.Wj_((value) => (message = value), appState({}), "on");
+  assert.match(message, /priority mode ON/);
+  assert.equal(readMode(context), "on");
+
+  const blocked = { ...appState(), modShaped: true };
+  await context.Wj_((value) => (message = value), blocked, "off");
+  assert.equal(message, "/fast blocked: a mod ran or changed it.");
+  assert.deepEqual(plain(await context.VPy("off", blocked)), {
+    type: "text",
+    value: "/fast blocked: a mod ran or changed it.",
+  });
+  assert.equal(readMode(context), "on");
+
+  assert.deepEqual(plain(context.tHt()), { keep: 1, service_tier: "priority" });
+  context.forkScope = { ticketId: "t" };
+  assert.deepEqual(plain(context.tHt()), {});
+});
