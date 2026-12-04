@@ -288,17 +288,24 @@ function patchWriteCreateDiffColors(content) {
 }
 
 function patchWordDiffLineBackgrounds(content) {
-  const anchor = '"diffAddedWord";else if(!';
+  // 2.1.337 folded the per-part branch into one ternary,
+  // `G=v?.added?"diffAddedWord":v?.removed?"diffRemovedWord":void 0`; the
+  // unchanged parts still get an undefined background, so the child fix below
+  // is the same and only the anchor moved.
+  const anchorPattern = /"diffAddedWord";else if\(!|\.added\?"diffAddedWord":/g;
   let output = content;
   let candidates = 0;
   let patched = 0;
 
   let index = 0;
   while (true) {
-    const anchorIndex = output.indexOf(anchor, index);
-    if (anchorIndex === -1) {
+    anchorPattern.lastIndex = index;
+    const anchorMatch = anchorPattern.exec(output);
+    if (anchorMatch === null) {
       break;
     }
+    const anchorIndex = anchorMatch.index;
+    const anchor = anchorMatch[0];
 
     const fnStart = output.lastIndexOf("function ", anchorIndex);
     const fnEnd = output.indexOf("function ", anchorIndex + anchor.length);
@@ -5402,6 +5409,12 @@ function patchStatuslineRateLimitWindows(content) {
 function patchGatewayFastMode(content) {
   const original = content;
   const identifier = "[A-Za-z_$][\\w$]*";
+  // 2.1.337 opens both handlers with a mod guard,
+  // `if(U.modShaped&&s8())return h("/fast blocked: …",{display:"system"}),null;`
+  // (thin: `return{type:"text",value:"/fast blocked: …"};`). It is optional and
+  // non-capturing, so group numbers are unchanged; the gateway branch is still
+  // inserted after it, so a mod-shaped /fast stays blocked under remora too.
+  const modGuard = "(?:if\\(" + identifier + "\\.modShaped&&" + identifier + "\\(\\)\\)return[^;]*;)?";
   const interactivePattern = new RegExp(
     "async function (" +
       identifier +
@@ -5411,7 +5424,9 @@ function patchGatewayFastMode(content) {
       identifier +
       "),(" +
       identifier +
-      ")\\)\\{if\\(!(" +
+      ")\\)\\{" +
+      modGuard +
+      "if\\(!(" +
       identifier +
       ")\\(\\)\\)return \\2\\((" +
       identifier +
@@ -5425,7 +5440,9 @@ function patchGatewayFastMode(content) {
       identifier +
       "),(" +
       identifier +
-      ")\\)\\{if\\(!(" +
+      ")\\)\\{" +
+      modGuard +
+      "if\\(!(" +
       identifier +
       ")\\(\\)\\)return\\{type:\"text\",value:(" +
       identifier +
@@ -5445,7 +5462,12 @@ function patchGatewayFastMode(content) {
       identifier +
       ")\\((" +
       identifier +
-      ")\\)\\{let (" +
+      // 2.1.337 returns `{}` first inside a comparison fork,
+      // `if(Zo()!==void 0)return{};`, where Zo reads the fork's async scope.
+      // Upstream sends no extra body there, so no gateway tier either.
+      ")\\)\\{(?:if\\(" +
+      identifier +
+      "\\(\\)!==void 0\\)return\\{\\};)?let (" +
       identifier +
       ")=process\\.env\\.CLAUDE_CODE_EXTRA_BODY,(" +
       identifier +
@@ -7395,6 +7417,7 @@ function main() {
 }
 
 module.exports = {
+  patchWordDiffLineBackgrounds,
   patchDisableUsageWrapUpHints,
   patchStickyPromptHeader,
   patchPluginRenderStableOnScreen,
