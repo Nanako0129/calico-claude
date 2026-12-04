@@ -623,7 +623,10 @@ Source of truth:
   `G=v?.added?"diffAddedWord":v?.removed?"diffRemovedWord":void 0`, so the
   `"diffAddedWord";else if(!` anchor is gone. `.added?"diffAddedWord":` is accepted as a second
   anchor; the child `backgroundColor:G` fallback is unchanged. tests/word-diff-line-bg.test.js
-  runs both shapes
+  runs both shapes. Since at least 2.1.336 the normal row path wraps the parts in a Text with the
+  line background (`e(o,{…,backgroundColor:J,children:a})`), so there the fallback is redundant;
+  it only shows on the split-gutter return `if(u)return{type:u,gutter:…,code:a}`, which hands the
+  bare parts out. Not observed on screen
 - Claude Code 2.1.328 gave the clone sync a block with a `pausedResponses` copy after the `if`
   (`for(let{src:Me,dst:ot}of Tt){if(ot.usage=Me.usage,…)…;if(Me.pausedResponses!==void 0)…}`).
   The rest of the block is re-emitted with `X.` rewritten to `X.message.`, like the condition
