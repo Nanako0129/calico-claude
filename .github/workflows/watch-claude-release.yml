@@ -258,13 +258,20 @@ jobs:
           # nothing to patch and every module reports 0. That is not drift a
           # patch can fix: record it, skip the dispatch, and end green instead
           # of failing every hour. A version that ships source again takes the
-          # normal path below.
+          # normal path below. Real source is ~75M characters, so anything under
+          # 1M (an empty graph, a stub banner, a canary line) counts as none, and
+          # so does a graph with no JS module record at all.
           SOURCE_CHARS="$(node -e '
             const { readNativeBunContent, BUN_MODULE_BOUNDARY } = require("./scripts/native-bun.ts");
-            const text = readNativeBunContent(process.argv[1]).split(BUN_MODULE_BOUNDARY).join("");
+            let text = "";
+            try {
+              text = readNativeBunContent(process.argv[1]).split(BUN_MODULE_BOUNDARY).join("");
+            } catch (error) {
+              if (!/Could not find Claude JavaScript module/.test(String(error))) throw error;
+            }
             process.stdout.write(String(text.trim().length));
           ' work/preflight.original)"
-          if [ "$SOURCE_CHARS" = "0" ]; then
+          if [ "$SOURCE_CHARS" -lt 1000000 ]; then
             echo "nosource=1" >> "$GITHUB_OUTPUT"
             echo "::notice::Claude $VERSION ships no JavaScript source in its native binary, so calico cannot patch it; no release was dispatched (calico stays at its last release)."
             exit 0

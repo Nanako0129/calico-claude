@@ -633,8 +633,10 @@ Source of truth:
   the graph flags went 16383 → 16767, `__TEXT` is split into seven segments, and
   `BUN_OPTIONS="--preload …"` (honoured by 2.1.337) is ignored. Every module reports 0 and no
   matcher change can help; a-connoisseur/patch-claude-code and tweakcc stop at the same point.
-  The watcher now measures the joined source length first and, at 0, records a notice and skips
-  the dispatch instead of failing every hour; calico stays at `v2.1.337-*` and resumes on its own
+  The watcher now measures the joined source length first and, under 1M characters (real source
+  is ~75M) or with no JS module record at all, records a notice and skips the dispatch instead of
+  failing every hour; a 2.1.337 rebuild now needs a manual `patch-claude.yml` dispatch
+  (`native_version=2.1.337`, `force=true`); calico stays at `v2.1.337-*` and resumes on its own
   if a later version ships source again
 - Claude Code 2.1.328 gave the clone sync a block with a `pausedResponses` copy after the `if`
   (`for(let{src:Me,dst:ot}of Tt){if(ot.usage=Me.usage,…)…;if(Me.pausedResponses!==void 0)…}`).

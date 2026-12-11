@@ -2,12 +2,16 @@
 
 > [!WARNING]
 > **Frozen at Claude Code 2.1.337.** From 2.1.339 the official native binary no longer carries
-> JavaScript source: every module record is empty and `BUN_OPTIONS` preloads are ignored, so
-> none of the patches below has anything to apply to (the upstream patcher and tweakcc stop at
-> the same point). The last calico release is `v2.1.337-*`; the watcher keeps checking each new
-> version and resumes releases automatically if source comes back. On the official build,
-> `"showThinkingSummaries": true` in `~/.claude/settings.json` requests thinking summaries, and
-> ctrl+o shows them in the transcript view.
+> JavaScript source (measured on darwin-arm64 and linux-x64 for 2.1.339, 2.1.341 and 2.1.345):
+> every module record is empty and `BUN_OPTIONS` preloads are ignored, so none of the patches
+> below has anything to apply to (the upstream patcher and tweakcc stop at the same point). The
+> last calico release is `v2.1.337-*`; the watcher keeps checking each new version and resumes
+> releases automatically if source comes back. It no longer rebuilds 2.1.337 by itself: a fix
+> for that build needs a manual `patch-claude.yml` dispatch with `native_version=2.1.337` and
+> `force=true`. On the official build (measured on 2.1.345 darwin-arm64),
+> `"showThinkingSummaries": true` in `~/.claude/settings.json` makes requests ask for
+> `display: "summarized"`, the real API returned summary text, and ctrl+o shows it in the
+> transcript view while the prompt screen keeps "Thought for Ns".
 
 > **Calico Claude** is a self-hosted, verifiable supply chain for patched native Claude Code binaries.
 > It is a fork of [`a-connoisseur/patch-claude-code`](https://github.com/a-connoisseur/patch-claude-code)
