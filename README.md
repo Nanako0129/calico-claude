@@ -1,5 +1,14 @@
 # Calico Claude
 
+> [!WARNING]
+> **Frozen at Claude Code 2.1.337.** From 2.1.339 the official native binary no longer carries
+> JavaScript source: every module record is empty and `BUN_OPTIONS` preloads are ignored, so
+> none of the patches below has anything to apply to (the upstream patcher and tweakcc stop at
+> the same point). The last calico release is `v2.1.337-*`; the watcher keeps checking each new
+> version and resumes releases automatically if source comes back. On the official build,
+> `"showThinkingSummaries": true` in `~/.claude/settings.json` requests thinking summaries, and
+> ctrl+o shows them in the transcript view.
+
 > **Calico Claude** is a self-hosted, verifiable supply chain for patched native Claude Code binaries.
 > It is a fork of [`a-connoisseur/patch-claude-code`](https://github.com/a-connoisseur/patch-claude-code)
 > (reviewed at upstream commit `729494e`). The display patches are unchanged in intent; this fork adds
