@@ -627,6 +627,17 @@ Source of truth:
   line background (`e(o,{…,backgroundColor:J,children:a})`), so there the fallback is redundant;
   it only shows on the split-gutter return `if(u)return{type:u,gutter:…,code:a}`, which hands the
   bare parts out. Not observed on screen
+- 2.1.339–2.1.345 (darwin-arm64 and linux-x64): the native binary carries no JavaScript source.
+  The JS module records (`/$bunfs/root/cli`, hooks-worker, `scripts/native/leak-scan-canary.js`,
+  audio and computer-use) have contents and bytecode length 0, the ~4,250 chunk modules are gone,
+  the graph flags went 16383 → 16767, `__TEXT` is split into seven segments, and
+  `BUN_OPTIONS="--preload …"` (honoured by 2.1.337) is ignored. Every module reports 0 and no
+  matcher change can help; a-connoisseur/patch-claude-code and tweakcc stop at the same point.
+  The watcher now measures the joined source length first and, under 1M characters (real source
+  is ~75M) or with no JS module record at all, records a notice and skips the dispatch instead of
+  failing every hour; a 2.1.337 rebuild now needs a manual `patch-claude.yml` dispatch
+  (`native_version=2.1.337`, `force=true`); calico stays at `v2.1.337-*` and resumes on its own
+  if a later version ships source again
 - Claude Code 2.1.328 gave the clone sync a block with a `pausedResponses` copy after the `if`
   (`for(let{src:Me,dst:ot}of Tt){if(ot.usage=Me.usage,…)…;if(Me.pausedResponses!==void 0)…}`).
   The rest of the block is re-emitted with `X.` rewritten to `X.message.`, like the condition
